@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+data/cti_cache.db
+data/cti_cache.db-journal
+exports/
+.venv/
+venv/
+.DS_Store
+*.log
+docs/*.tmp.html

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetGuard CTI — Analyse Automatisée des Vulnérabilités 3ICS</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <circle cx="12" cy="11" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">NetGuard CTI</div>
+          <div class="brand-sub">Projet 3ICS · SOC Console</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Navigation principale">
+        <button class="nav-btn active" data-view="cockpit">
+          <span class="nav-icon">◈</span>
+          <span>Cockpit SOC</span>
+        </button>
+        <button class="nav-btn" data-view="topology">
+          <span class="nav-icon">⬡</span>
+          <span>Topologie Réseau</span>
+        </button>
+        <button class="nav-btn" data-view="explorer">
+          <span class="nav-icon">⚑</span>
+          <span>Explorateur CVE</span>
+          <span class="nav-badge" id="nav-cve-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="scanner">
+          <span class="nav-icon">⌖</span>
+          <span>Scan &amp; Import Nmap</span>
+        </button>
+        <button class="nav-btn" data-view="reports">
+          <span class="nav-icon">▤</span>
+          <span>Rapports &amp; Équipe</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="api-status-pill">
+          <span class="dot"></span>
+          <span id="api-status-text">Connexion...</span>
+        </div>
+        <div class="sidebar-actions">
+          <button class="btn btn-ghost btn-sm" id="btn-reload-demo" title="Recharger le scénario lab 3ICS">
+            ↻ Démo Lab
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btn-theme-toggle" title="Basculer thème clair/sombre">
+            ◐ Thème
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="btn-mobile-menu" aria-label="Ouvrir le menu">☰</button>
+          <div>
+            <h1 class="page-title" id="page-title">Cockpit SOC</h1>
+            <p class="page-subtitle" id="scan-meta-line">Cible : — · Scanner : —</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="chip mono" id="chip-cti-mode">CTI : KB Locale</div>
+          <button class="btn btn-secondary btn-sm" id="btn-prof-guide">? Guide Démo (30s)</button>
+          <button class="btn btn-primary btn-sm" id="btn-quick-export">↓ Export HTML/PDF</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- VIEW 1: COCKPIT -->
+        <section class="view active" id="view-cockpit">
+          <div class="cockpit-top-grid">
+            <!-- Posture Gauge Card -->
+            <div class="card posture-card">
+              <div class="card-header">
+                <h2>Posture Globale</h2>
+                <span class="badge badge-info" id="posture-grade-badge">Grade —</span>
+              </div>
+              <div class="gauge-wrap">
+                <svg viewBox="0 0 200 120" class="posture-svg" aria-label="Score de posture">
+                  <path d="M 20 100 A 80 80 0 0 1 180 100" class="gauge-track"/>
+                  <path d="M 20 100 A 80 80 0 0 1 180 100" class="gauge-arc" id="gauge-arc" stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+                </svg>
+                <div class="gauge-center">
+                  <div class="gauge-score" id="posture-score-val">—</div>
+                  <div class="gauge-max">/ 100</div>
+                </div>
+              </div>
+              <p class="muted-note" id="posture-comment">Calcul de la surface d'attaque en cours...</p>
+            </div>
+
+            <!-- 5 KPIs -->
+            <div class="kpi-grid">
+              <div class="card kpi-card">
+                <div class="kpi-label">Hôtes Actifs</div>
+                <div class="kpi-value" id="kpi-hosts">0</div>
+                <div class="kpi-foot">Zones segmentées</div>
+              </div>
+              <div class="card kpi-card">
+                <div class="kpi-label">Ports &amp; Services</div>
+                <div class="kpi-value" id="kpi-ports">0</div>
+                <div class="kpi-foot">Empreintes CPE/Bannières</div>
+              </div>
+              <div class="card kpi-card">
+                <div class="kpi-label">CVE Corrélées</div>
+                <div class="kpi-value text-warn" id="kpi-cves">0</div>
+                <div class="kpi-foot">Matching 3 niveaux</div>
+              </div>
+              <div class="card kpi-card kpi-danger">
+                <div class="kpi-label">CISA KEV Actives</div>
+                <div class="kpi-value text-danger" id="kpi-kev">0</div>
+                <div class="kpi-foot">Exploitation confirmée</div>
+              </div>
+              <div class="card kpi-card">
+                <div class="kpi-label">Urgences P0 / P1</div>
+                <div class="kpi-value" id="kpi-urgent">0 / 0</div>
+                <div class="kpi-foot">Priorisation CVSS+EPSS</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts row -->
+          <div class="charts-grid">
+            <div class="card">
+              <div class="card-header">
+                <h2>Répartition par Sévérité &amp; Priorité</h2>
+                <span class="muted-tag">CVSS v3 + KEV</span>
+              </div>
+              <div class="chart-bars" id="severity-chart"></div>
+              <div class="divider"></div>
+              <div class="priority-pills" id="priority-pills"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Top Faiblesses CWE</h2>
+                <span class="muted-tag">Causes racines</span>
+              </div>
+              <div class="cwe-list" id="cwe-chart"></div>
+            </div>
+          </div>
+
+          <!-- Top risky hosts -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Machines les plus exposées</h2>
+              <button class="btn btn-ghost btn-sm" data-jump="topology">Voir sur la topologie →</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Hôte / IP</th>
+                    <th>Zone</th>
+                    <th>OS</th>
+                    <th>Services</th>
+                    <th>Vulnérabilités</th>
+                    <th>Score Risque</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="cockpit-hosts-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: TOPOLOGY -->
+        <section class="view" id="view-topology">
+          <div class="topo-toolbar card">
+            <div class="topo-filters">
+              <label class="control-inline">
+                Zone
+                <select id="topo-zone-filter">
+                  <option value="ALL">Toutes les zones</option>
+                  <option value="Infra">Infra</option>
+                  <option value="DMZ">DMZ</option>
+                  <option value="Serveurs">Serveurs</option>
+                  <option value="Postes">Postes</option>
+                  <option value="Localhost">Localhost</option>
+                </select>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="topo-kev-only" />
+                <span>Uniquement hôtes KEV / Critiques</span>
+              </label>
+            </div>
+            <div class="topo-zoom">
+              <button class="btn btn-ghost btn-sm" id="topo-zoom-out">−</button>
+              <span class="mono" id="topo-zoom-label">100%</span>
+              <button class="btn btn-ghost btn-sm" id="topo-zoom-in">+</button>
+              <button class="btn btn-ghost btn-sm" id="topo-zoom-reset">Réinitialiser</button>
+            </div>
+          </div>
+
+          <div class="topo-layout">
+            <div class="card topo-canvas-card">
+              <div class="topo-legend">
+                <span><i class="leg-dot crit"></i> Critique / KEV</span>
+                <span><i class="leg-dot high"></i> Élevé</span>
+                <span><i class="leg-dot med"></i> Moyen</span>
+                <span><i class="leg-dot safe"></i> Sain / Faible</span>
+              </div>
+              <div class="topo-svg-wrap" id="topo-svg-wrap">
+                <svg id="topo-svg" viewBox="0 0 880 500" role="img" aria-label="Graphe topologique du réseau"></svg>
+              </div>
+            </div>
+
+            <aside class="card topo-inspector" id="topo-inspector">
+              <div class="inspector-empty">
+                <p>Sélectionnez un nœud sur le graphe pour inspecter ses ports, CPE et vulnérabilités.</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- VIEW 3: CVE EXPLORER -->
+        <section class="view" id="view-explorer">
+          <div class="card filter-bar">
+            <input type="search" id="exp-search" class="search-input" placeholder="Rechercher CVE, CWE, produit, IP, hôte..." />
+            <select id="exp-severity">
+              <option value="ALL">Sévérité : Toutes</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+            </select>
+            <select id="exp-priority">
+              <option value="ALL">Priorité : Toutes</option>
+              <option value="P0">P0 (Urgence absolue)</option>
+              <option value="P1">P1 (Élevée)</option>
+              <option value="P2">P2 (Modérée)</option>
+              <option value="P3">P3 (Faible)</option>
+            </select>
+            <select id="exp-host">
+              <option value="ALL">Machine : Toutes</option>
+            </select>
+            <select id="exp-match">
+              <option value="ALL">Matching : Tous</option>
+              <option value="cpe_exact">CPE exact (0.95)</option>
+              <option value="product_version">Produit/Version (0.85)</option>
+              <option value="banner_keyword">Bannière (0.55)</option>
+            </select>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="exp-kev-only" />
+              <span>CISA KEV uniquement</span>
+            </label>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Vulnérabilités corrélées (<span id="exp-count">0</span>)</h2>
+              <div class="sort-controls">
+                <label class="control-inline">
+                  Trier par
+                  <select id="exp-sort">
+                    <option value="risk_desc">Score Risque ↓</option>
+                    <option value="cvss_desc">CVSS ↓</option>
+                    <option value="epss_desc">EPSS ↓</option>
+                    <option value="cve_asc">CVE ID</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Prio</th>
+                    <th>CVE &amp; CWE</th>
+                    <th>Hôte : Port</th>
+                    <th>Composant détecté</th>
+                    <th>CVSS</th>
+                    <th>EPSS</th>
+                    <th>KEV</th>
+                    <th>Confiance</th>
+                    <th>Risque</th>
+                  </tr>
+                </thead>
+                <tbody id="exp-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: SCAN & IMPORT NMAP -->
+        <section class="view" id="view-scanner">
+          <div class="legal-banner">
+            <strong>Usage strictement encadré :</strong> ne lancez de scan actif que sur votre machine locale (<code>127.0.0.1</code>) ou le lab isolé 3ICS autorisé. Tout scan non autorisé sur un réseau tiers est interdit.
+          </div>
+
+          <div class="scanner-grid">
+            <div class="card">
+              <div class="card-header">
+                <h2>1. Scan réseau actif</h2>
+                <span class="chip mono" id="nmap-avail-badge">Nmap : vérification...</span>
+              </div>
+              <form id="scan-form" class="form-stack">
+                <label class="field">
+                  <span>Cible IPv4, hostname ou plage CIDR (/24 à /32)</span>
+                  <input type="text" id="scan-target" value="127.0.0.1" required placeholder="127.0.0.1 ou 10.10.20.0/24" />
+                </label>
+                <label class="field">
+                  <span>Moteur de découverte</span>
+                  <select id="scan-mode">
+                    <option value="auto">Automatique (Nmap si dispo, sinon TCP stdlib)</option>
+                    <option value="tcp">Scan TCP concurrent stdlib (sans root ni Nmap)</option>
+                    <option value="nmap">Nmap -sV forcé (si installé)</option>
+                  </select>
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="scan-live-cti" />
+                  <span>Enrichissement CTI Live (NVD API v2 + CISA KEV + FIRST EPSS)</span>
+                </label>
+                <button type="submit" class="btn btn-primary" id="btn-run-scan">Lancer l'analyse</button>
+              </form>
+              <div class="pipeline-status" id="scan-feedback"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>2. Import Nmap XML (<code>-oX</code>)</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-load-sample-xml">Tester exemple XML</button>
+              </div>
+              <div class="dropzone" id="xml-dropzone">
+                <p>Glissez-déposez un fichier <code>.xml</code> Nmap ici ou sélectionnez un fichier</p>
+                <input type="file" id="xml-file-input" accept=".xml,text/xml" />
+              </div>
+              <label class="field" style="margin-top:12px;">
+                <span>Ou collez directement le XML Nmap ci-dessous :</span>
+                <textarea id="xml-textarea" rows="7" placeholder="<nmaprun>...</nmaprun>"></textarea>
+              </label>
+              <div class="form-actions">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="xml-live-cti" />
+                  <span>CTI Live</span>
+                </label>
+                <button type="button" class="btn btn-primary" id="btn-import-xml">Analyser le XML Nmap</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: REPORTS & TEAM -->
+        <section class="view" id="view-reports">
+          <div class="reports-grid">
+            <div class="card">
+              <div class="card-header">
+                <h2>Export des Livrables &amp; Rapports</h2>
+                <span class="muted-tag">Pôle 4</span>
+              </div>
+              <p class="muted-note">Générez un rapport complet prêt à intégrer au dossier technique 3ICS (avec topologie, preuves CPE, scoring CVSS+EPSS+KEV et plan de remédiation).</p>
+              <div class="export-buttons">
+                <button class="btn btn-primary" data-export="html">Export HTML / PDF</button>
+                <button class="btn btn-secondary" data-export="markdown">Export Markdown (.md)</button>
+                <button class="btn btn-ghost" data-export="json">Export JSON brut</button>
+              </div>
+              <h3 class="subhead">Plan de remédiation prioritaire</h3>
+              <div id="remediation-preview" class="rem-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Organisation de l'équipe (5 ou 6 membres)</h2>
+                <span class="badge badge-info">GitLab sco-chartreux</span>
+              </div>
+              <div class="team-cards">
+                <div class="team-item"><strong>Pôle 1 · Scan &amp; Lab</strong><span><code>modules/scanner.py</code> — Nmap XML, TCP fallback, lab vulnérable</span></div>
+                <div class="team-item"><strong>Pôle 2 · Collecte CTI</strong><span><code>modules/cti_collector.py</code> — NVD v2, CISA KEV, EPSS, cache SQLite, OpenCTI</span></div>
+                <div class="team-item"><strong>Pôle 3 · Matching CPE</strong><span><code>modules/matcher.py</code> — Normalisation CPE 2.3, comparateur versions</span></div>
+                <div class="team-item"><strong>Pôle 4 · Scoring &amp; Rapports</strong><span><code>modules/scoring.py</code>, <code>reporter.py</code> — Risque P0..P4, HTML/MD</span></div>
+                <div class="team-item"><strong>Pôle 5 · Interface &amp; API</strong><span><code>server.py</code>, <code>web/</code> — Console SOC, topologie SVG, explorateur</span></div>
+                <div class="team-item team-sixth"><strong>6e rôle optionnel (Lead / QA / IAG)</strong><span>Intégration CI GitLab, <code>tests/</code>, soutenance &amp; section critique IAG</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Guide Professeur / Démo 30s Modal -->
+  <div class="modal-backdrop hidden" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-info">Parcours Évaluation · 30 secondes</span>
+          <h2 id="guide-modal-title">Guide de Démonstration Rapide — NetGuard CTI</h2>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="guide-modal-close" aria-label="Fermer">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="modal-box">
+          <strong>Étape 1 · Cockpit SOC (préchargé)</strong><br>
+          Le scénario du lab 3ICS (<span class="mono">10.10.20.0/24</span>, 7 machines, 23 CVE dont 7 CISA KEV) est déjà analysé : observez le score de posture global, les urgences P0/P1 et le Top CWE.
+        </div>
+        <div class="modal-box">
+          <strong>Étape 2 · Topologie Réseau interactive</strong><br>
+          Ouvrez l'onglet <em>Topologie Réseau</em>, filtrez par zone (DMZ, Serveurs, Infra, Postes) et cliquez sur un nœud (ex. <span class="mono">web-dmz-01</span>) pour inspecter ses ports, CPE 2.3 et CVE.
+        </div>
+        <div class="modal-box">
+          <strong>Étape 3 · Tester un vrai XML Nmap en 1 clic</strong><br>
+          Dans <em>Scan &amp; Import Nmap</em>, cliquez sur <strong>« Tester exemple XML »</strong> puis <strong>« Analyser le XML Nmap »</strong> (ou lancez un scan TCP local sur <span class="mono">127.0.0.1</span>).
+        </div>
+        <div class="modal-box">
+          <strong>Étape 4 · Export des rapports</strong><br>
+          Cliquez sur <strong>« ↓ Export HTML/PDF »</strong> (ou allez dans <em>Rapports &amp; Équipe</em>) pour télécharger un rapport d'audit complet HTML/PDF, Markdown ou JSON.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CVE Detail Modal -->
+  <div class="modal-backdrop hidden" id="cve-modal" role="dialog" aria-modal="true" aria-labelledby="modal-cve-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="prio-badge" id="modal-prio">P0</span>
+          <h2 id="modal-cve-title" class="mono">CVE-XXXX-XXXX</h2>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="modal-close" aria-label="Fermer">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="demo_fallback.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

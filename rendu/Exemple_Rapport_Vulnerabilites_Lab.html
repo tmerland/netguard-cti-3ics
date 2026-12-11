@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Rapport CTI NetGuard 3ICS — 10.10.20.0/24</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; background: #f8fafc; margin: 0; padding: 32px; line-height: 1.5; }
+    .container { max-width: 1080px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 32px; }
+    h1 { margin-top: 0; font-size: 24px; color: #0f172a; border-bottom: 2px solid #0ea5e9; padding-bottom: 12px; }
+    h2 { margin-top: 28px; font-size: 18px; color: #1e293b; }
+    .meta { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: #475569; margin-bottom: 24px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .kpi { border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; background: #f8fafc; }
+    .kpi .label { font-size: 12px; color: #64748b; text-transform: uppercase; }
+    .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; color: #334155; }
+    code { background: #f1f5f9; padding: 2px 5px; border-radius: 4px; font-size: 12px; }
+    .badge, .prio, .kev { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-critical, .prio-p0, .kev { background: #fee2e2; color: #b91c1c; }
+    .badge-high, .prio-p1 { background: #ffedd5; color: #c2410c; }
+    .badge-medium, .prio-p2 { background: #fef9c3; color: #a16207; }
+    .badge-low, .prio-p3, .prio-p4 { background: #dcfce7; color: #15803d; }
+    .badge-safe { background: #e0f2fe; color: #0369a1; }
+    ol.rem { padding-left: 20px; }
+    ol.rem li { margin-bottom: 12px; font-size: 13px; }
+    .print-bar { text-align: right; margin-bottom: 16px; }
+    .print-btn { background: #0284c7; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    @media print { body { background: #fff; padding: 0; } .container { border: none; padding: 0; } .print-bar { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="print-bar"><button class="print-btn" onclick="window.print()">Imprimer / Exporter en PDF</button></div>
+    <h1>Rapport de Vulnérabilités CTI — NetGuard 3ICS</h1>
+    <div class="meta">
+      <span><strong>Cible :</strong> 10.10.20.0/24</span>
+      <span><strong>Scanner :</strong> nmap-demo-lab</span>
+      <span><strong>Date :</strong> 2026-12-11T10:30:00Z</span>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="label">Posture Globale</div><div class="val">5.0/100 (F)</div></div>
+      <div class="kpi"><div class="label">Machines Actives</div><div class="val">7</div></div>
+      <div class="kpi"><div class="label">CVE Détectées</div><div class="val">23</div></div>
+      <div class="kpi"><div class="label">CISA KEV</div><div class="val">7</div></div>
+      <div class="kpi"><div class="label">Urgences P0 / P1</div><div class="val">7 / 5</div></div>
+    </div>
+    <h2>1. Cartographie des hôtes</h2>
+    <table>
+      <thead><tr><th>Hôte</th><th>Zone</th><th>OS</th><th>Services ouverts</th><th>Vulns</th><th>Risque</th></tr></thead>
+      <tbody><tr>
+          <td><strong>web-dmz-01.lab.3ics</strong><br><small>10.10.20.10</small></td>
+          <td>DMZ</td>
+          <td>Ubuntu 22.04 LTS (Linux 5.15)</td>
+          <td>80/http, 443/https, 22/ssh</td>
+          <td>5 (KEV: 2)</td>
+          <td><span class="badge badge-critical">100.0 / 100</span></td>
+        </tr><tr>
+          <td><strong>app-api-02.lab.3ics</strong><br><small>10.10.20.20</small></td>
+          <td>DMZ</td>
+          <td>Debian 12 (Bookworm)</td>
+          <td>8080/http-proxy, 6379/redis</td>
+          <td>3 (KEV: 2)</td>
+          <td><span class="badge badge-critical">100.0 / 100</span></td>
+        </tr><tr>
+          <td><strong>nas-files-01.lab.3ics</strong><br><small>10.10.20.40</small></td>
+          <td>Serveurs</td>
+          <td>Ubuntu 20.04 LTS</td>
+          <td>445/microsoft-ds, 21/ftp</td>
+          <td>2 (KEV: 1)</td>
+          <td><span class="badge badge-critical">97.0 / 100</span></td>
+        </tr><tr>
+          <td><strong>gw-firewall.lab.3ics</strong><br><small>10.10.20.1</small></td>
+          <td>Infra</td>
+          <td>pfSense / FreeBSD 14.0</td>
+          <td>22/ssh, 443/https</td>
+          <td>4 (KEV: 1)</td>
+          <td><span class="badge badge-critical">95.1 / 100</span></td>
+        </tr><tr>
+          <td><strong>workstation-admin.lab.3ics</strong><br><small>10.10.20.105</small></td>
+          <td>Postes</td>
+          <td>Ubuntu 24.04 Desktop</td>
+          <td>22/ssh, 3000/http</td>
+          <td>2 (KEV: 1)</td>
+          <td><span class="badge badge-critical">82.7 / 100</span></td>
+        </tr><tr>
+          <td><strong>db-core-01.lab.3ics</strong><br><small>10.10.20.30</small></td>
+          <td>Serveurs</td>
+          <td>Debian 12 (Bookworm)</td>
+          <td>5432/postgresql, 22/ssh</td>
+          <td>4 (KEV: 0)</td>
+          <td><span class="badge badge-high">79.4 / 100</span></td>
+        </tr><tr>
+          <td><strong>bastion-ssh.lab.3ics</strong><br><small>10.10.20.50</small></td>
+          <td>Infra</td>
+          <td>Debian 11 (Bullseye)</td>
+          <td>22/ssh, 9090/http</td>
+          <td>3 (KEV: 0)</td>
+          <td><span class="badge badge-high">76.9 / 100</span></td>
+        </tr></tbody>
+    </table>
+    <h2>2. Vulnérabilités corrélées</h2>
+    <table>
+      <thead><tr><th>Prio</th><th>CVE / CWE</th><th>Machine</th><th>Composant</th><th>CVSS</th><th>EPSS</th><th>KEV</th><th>Score</th></tr></thead>
+      <tbody><tr>
+          <td><span class="prio prio-p0">P0</span></td>
+          <td><strong>CVE-2021-42013</strong><br><small>CWE-22</small></td>
+          <td>web-dmz-01.lab.3ics<br><small>10.10.20.10:80</small></td>
+          <td>Apache httpd <code>2.4.49</code></td>
+          <td>9.8 (CRITICAL)</td>
+          <td>97.5%</td>
+          <td><span class="kev">KEV</span></td>
+          <td><strong>98.6</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p0">P0</span></td>
+          <td><strong>CVE-2022-0543</strong><br><small>CWE-862</small></td>
+          <td>app-api-02.lab.3ics<br><small>10.10.20.20:6379</small></td>
+          <td>Redis key-value store <code>6.0.16</code></td>
+          <td>10.0 (CRITICAL)</td>
+          <td>97.1%</td>
+          <td><span class="kev">KEV</span></td>
+          <td><strong>97.4</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p0">P0</span></td>
+          <td><strong>CVE-2017-7494</strong><br><small>CWE-426</small></td>
+          <td>nas-files-01.lab.3ics<br><small>10.10.20.40:445</small></td>
+          <td>Samba smbd <code>4.5.9</code></td>
+          <td>9.8 (CRITICAL)</td>
+          <td>96.8%</td>
+          <td><span class="kev">KEV</span></td>
+          <td><strong>94.5</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p0">P0</span></td>
+          <td><strong>CVE-2021-41773</strong><br><small>CWE-22</small></td>
+          <td>web-dmz-01.lab.3ics<br><small>10.10.20.10:80</small></td>
+          <td>Apache httpd <code>2.4.49</code></td>
+          <td>7.5 (HIGH)</td>
+          <td>97.4%</td>
+          <td><span class="kev">KEV</span></td>
+          <td><strong>88.2</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p0">P0</span></td>
+          <td><strong>CVE-2023-44487</strong><br><small>CWE-400</small></td>
+          <td>gw-firewall.lab.3ics<br><small>10.10.20.1:443</small></td>
+          <td>nginx <code>1.20.0</code></td>
+          <td>7.5 (HIGH)</td>
+          <td>94.1%</td>
+          <td><span class="kev">KEV</span></td>
+          <td><strong>87.6</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p0">P0</span></td>
+          <td><strong>CVE-2023-44487</strong><br><small>CWE-400</small></td>
+          <td>app-api-02.lab.3ics<br><small>10.10.20.20:8080</small></td>
+          <td>nginx <code>1.18.0</code></td>
+          <td>7.5 (HIGH)</td>
+          <td>94.1%</td>
+          <td><span class="kev">KEV</span></td>
+          <td><strong>85.6</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p0">P0</span></td>
+          <td><strong>CVE-2021-43798</strong><br><small>CWE-22</small></td>
+          <td>workstation-admin.lab.3ics<br><small>10.10.20.105:3000</small></td>
+          <td>Grafana <code>8.2.0</code></td>
+          <td>7.5 (HIGH)</td>
+          <td>97.2%</td>
+          <td><span class="kev">KEV</span></td>
+          <td><strong>80.2</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p1">P1</span></td>
+          <td><strong>CVE-2011-2523</strong><br><small>CWE-506</small></td>
+          <td>nas-files-01.lab.3ics<br><small>10.10.20.40:21</small></td>
+          <td>vsftpd <code>2.3.4</code></td>
+          <td>10.0 (CRITICAL)</td>
+          <td>96.4%</td>
+          <td>Non</td>
+          <td><strong>75.3</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p1">P1</span></td>
+          <td><strong>CVE-2023-38408</strong><br><small>CWE-94</small></td>
+          <td>gw-firewall.lab.3ics<br><small>10.10.20.1:22</small></td>
+          <td>OpenSSH <code>8.9p1</code></td>
+          <td>9.8 (CRITICAL)</td>
+          <td>64.2%</td>
+          <td>Non</td>
+          <td><strong>71.9</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p1">P1</span></td>
+          <td><strong>CVE-2023-38408</strong><br><small>CWE-94</small></td>
+          <td>web-dmz-01.lab.3ics<br><small>10.10.20.10:22</small></td>
+          <td>OpenSSH <code>9.3p1</code></td>
+          <td>9.8 (CRITICAL)</td>
+          <td>64.2%</td>
+          <td>Non</td>
+          <td><strong>71.9</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p1">P1</span></td>
+          <td><strong>CVE-2023-38408</strong><br><small>CWE-94</small></td>
+          <td>db-core-01.lab.3ics<br><small>10.10.20.30:22</small></td>
+          <td>OpenSSH <code>8.4p1</code></td>
+          <td>9.8 (CRITICAL)</td>
+          <td>64.2%</td>
+          <td>Non</td>
+          <td><strong>71.9</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p1">P1</span></td>
+          <td><strong>CVE-2023-38408</strong><br><small>CWE-94</small></td>
+          <td>bastion-ssh.lab.3ics<br><small>10.10.20.50:22</small></td>
+          <td>OpenSSH <code>8.2p1</code></td>
+          <td>9.8 (CRITICAL)</td>
+          <td>64.2%</td>
+          <td>Non</td>
+          <td><strong>71.9</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p2">P2</span></td>
+          <td><strong>CVE-2024-6387</strong><br><small>CWE-362</small></td>
+          <td>gw-firewall.lab.3ics<br><small>10.10.20.1:22</small></td>
+          <td>OpenSSH <code>8.9p1</code></td>
+          <td>8.1 (HIGH)</td>
+          <td>78.5%</td>
+          <td>Non</td>
+          <td><strong>67.2</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p2">P2</span></td>
+          <td><strong>CVE-2024-6387</strong><br><small>CWE-362</small></td>
+          <td>web-dmz-01.lab.3ics<br><small>10.10.20.10:22</small></td>
+          <td>OpenSSH <code>9.3p1</code></td>
+          <td>8.1 (HIGH)</td>
+          <td>78.5%</td>
+          <td>Non</td>
+          <td><strong>67.2</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p2">P2</span></td>
+          <td><strong>CVE-2022-0778</strong><br><small>CWE-835</small></td>
+          <td>web-dmz-01.lab.3ics<br><small>10.10.20.10:443</small></td>
+          <td>OpenSSL <code>1.1.1k</code></td>
+          <td>7.5 (HIGH)</td>
+          <td>89.2%</td>
+          <td>Non</td>
+          <td><strong>66.6</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p2">P2</span></td>
+          <td><strong>CVE-2021-23017</strong><br><small>CWE-193</small></td>
+          <td>gw-firewall.lab.3ics<br><small>10.10.20.1:443</small></td>
+          <td>nginx <code>1.20.0</code></td>
+          <td>7.7 (HIGH)</td>
+          <td>62.1%</td>
+          <td>Non</td>
+          <td><strong>62.1</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p2">P2</span></td>
+          <td><strong>CVE-2021-23017</strong><br><small>CWE-193</small></td>
+          <td>app-api-02.lab.3ics<br><small>10.10.20.20:8080</small></td>
+          <td>nginx <code>1.18.0</code></td>
+          <td>7.7 (HIGH)</td>
+          <td>62.1%</td>
+          <td>Non</td>
+          <td><strong>60.1</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p2">P2</span></td>
+          <td><strong>CVE-2024-6387</strong><br><small>CWE-362</small></td>
+          <td>workstation-admin.lab.3ics<br><small>10.10.20.105:22</small></td>
+          <td>OpenSSH <code>9.6p1</code></td>
+          <td>8.1 (HIGH)</td>
+          <td>78.5%</td>
+          <td>Non</td>
+          <td><strong>59.1</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p2">P2</span></td>
+          <td><strong>CVE-2023-39417</strong><br><small>CWE-89</small></td>
+          <td>db-core-01.lab.3ics<br><small>10.10.20.30:5432</small></td>
+          <td>PostgreSQL DB <code>14.5</code></td>
+          <td>8.8 (HIGH)</td>
+          <td>14.5%</td>
+          <td>Non</td>
+          <td><strong>57.5</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p2">P2</span></td>
+          <td><strong>CVE-2023-22809</strong><br><small>CWE-269</small></td>
+          <td>bastion-ssh.lab.3ics<br><small>10.10.20.50:9090</small></td>
+          <td>sudo-web-admin <code>1.9.12</code></td>
+          <td>7.8 (HIGH)</td>
+          <td>11.8%</td>
+          <td>Non</td>
+          <td><strong>52.5</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p3">P3</span></td>
+          <td><strong>CVE-2021-41617</strong><br><small>CWE-269</small></td>
+          <td>db-core-01.lab.3ics<br><small>10.10.20.30:22</small></td>
+          <td>OpenSSH <code>8.4p1</code></td>
+          <td>7.0 (HIGH)</td>
+          <td>4.5%</td>
+          <td>Non</td>
+          <td><strong>47.4</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p3">P3</span></td>
+          <td><strong>CVE-2021-41617</strong><br><small>CWE-269</small></td>
+          <td>bastion-ssh.lab.3ics<br><small>10.10.20.50:22</small></td>
+          <td>OpenSSH <code>8.2p1</code></td>
+          <td>7.0 (HIGH)</td>
+          <td>4.5%</td>
+          <td>Non</td>
+          <td><strong>47.4</strong></td>
+        </tr><tr>
+          <td><span class="prio prio-p3">P3</span></td>
+          <td><strong>CVE-2022-41862</strong><br><small>CWE-200</small></td>
+          <td>db-core-01.lab.3ics<br><small>10.10.20.30:5432</small></td>
+          <td>PostgreSQL DB <code>14.5</code></td>
+          <td>4.8 (MEDIUM)</td>
+          <td>3.2%</td>
+          <td>Non</td>
+          <td><strong>37.2</strong></td>
+        </tr></tbody>
+    </table>
+    <h2>3. Plan de remédiation priorisé</h2>
+    <ol class="rem"><li>
+          <strong>[P0] CVE-2021-42013</strong>
+          <span class="kev">CISA KEV</span>
+          — <em>Apache httpd</em> (Score 98.6/100)
+          <div>Cibles : web-dmz-01.lab.3ics</div>
+          <div>Action : Mettre à jour vers Apache HTTP Server 2.4.51 ou supérieur et désactiver les scripts CGI non nécessaires.</div>
+        </li><li>
+          <strong>[P0] CVE-2022-0543</strong>
+          <span class="kev">CISA KEV</span>
+          — <em>Redis key-value store</em> (Score 97.4/100)
+          <div>Cibles : app-api-02.lab.3ics</div>
+          <div>Action : Appliquer le patch Redis &gt;= 6.2.7, restreindre l&#x27;écoute à 127.0.0.1/VLAN privé et exiger ACL + mot de passe.</div>
+        </li><li>
+          <strong>[P0] CVE-2017-7494</strong>
+          <span class="kev">CISA KEV</span>
+          — <em>Samba smbd</em> (Score 94.5/100)
+          <div>Cibles : nas-files-01.lab.3ics</div>
+          <div>Action : Mettre à jour Samba vers &gt;= 4.6.4 (ou &gt;= 4.19 LTS) et désactiver SMBv1 / nt pipe support = no.</div>
+        </li><li>
+          <strong>[P0] CVE-2021-41773</strong>
+          <span class="kev">CISA KEV</span>
+          — <em>Apache httpd</em> (Score 88.2/100)
+          <div>Cibles : web-dmz-01.lab.3ics</div>
+          <div>Action : Mettre à jour Apache HTTP Server vers &gt;= 2.4.51 immédiatement et vérifier la directive Require all denied.</div>
+        </li><li>
+          <strong>[P0] CVE-2023-44487</strong>
+          <span class="kev">CISA KEV</span>
+          — <em>nginx</em> (Score 87.6/100)
+          <div>Cibles : app-api-02.lab.3ics, gw-firewall.lab.3ics</div>
+          <div>Action : Mettre à jour nginx (&gt;= 1.25.3 / correctif distro) et appliquer http2_max_concurrent_streams et keepalive_requests.</div>
+        </li><li>
+          <strong>[P0] CVE-2021-43798</strong>
+          <span class="kev">CISA KEV</span>
+          — <em>Grafana</em> (Score 80.2/100)
+          <div>Cibles : workstation-admin.lab.3ics</div>
+          <div>Action : Mettre à jour Grafana vers &gt;= 8.3.1 (ou &gt;= 11.x) et restreindre l&#x27;accès au port 3000 via VPN/pare-feu.</div>
+        </li><li>
+          <strong>[P1] CVE-2011-2523</strong>
+          
+          — <em>vsftpd</em> (Score 75.3/100)
+          <div>Cibles : nas-files-01.lab.3ics</div>
+          <div>Action : Remplacer immédiatement vsftpd 2.3.4 par une version officielle saine (&gt;= 3.0.5) ou migrer vers SFTP.</div>
+        </li><li>
+          <strong>[P1] CVE-2023-38408</strong>
+          
+          — <em>OpenSSH</em> (Score 71.9/100)
+          <div>Cibles : bastion-ssh.lab.3ics, db-core-01.lab.3ics, gw-firewall.lab.3ics, web-dmz-01.lab.3ics</div>
+          <div>Action : Mettre à jour OpenSSH vers &gt;= 9.3p2 et désactiver AllowAgentForwarding sur les bastions.</div>
+        </li><li>
+          <strong>[P2] CVE-2024-6387</strong>
+          
+          — <em>OpenSSH</em> (Score 67.2/100)
+          <div>Cibles : gw-firewall.lab.3ics, web-dmz-01.lab.3ics, workstation-admin.lab.3ics</div>
+          <div>Action : Mettre à jour OpenSSH vers &gt;= 9.8p1 ou définir LoginGraceTime 0 en mesure d&#x27;atténuation temporaire.</div>
+        </li><li>
+          <strong>[P2] CVE-2022-0778</strong>
+          
+          — <em>OpenSSL</em> (Score 66.6/100)
+          <div>Cibles : web-dmz-01.lab.3ics</div>
+          <div>Action : Mettre à jour OpenSSL vers &gt;= 1.1.1n ou migrer vers OpenSSL 3.0.x.</div>
+        </li><li>
+          <strong>[P2] CVE-2021-23017</strong>
+          
+          — <em>nginx</em> (Score 62.1/100)
+          <div>Cibles : app-api-02.lab.3ics, gw-firewall.lab.3ics</div>
+          <div>Action : Mettre à jour nginx vers &gt;= 1.20.1 ou &gt;= 1.21.0.</div>
+        </li><li>
+          <strong>[P2] CVE-2023-39417</strong>
+          
+          — <em>PostgreSQL DB</em> (Score 57.5/100)
+          <div>Cibles : db-core-01.lab.3ics</div>
+          <div>Action : Mettre à jour PostgreSQL vers &gt;= 14.9 et restreindre les droits CREATE EXTENSION.</div>
+        </li></ol>
+  </div>
+</body>
+</html>
