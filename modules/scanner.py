@@ -49,22 +49,22 @@ def is_nmap_available() -> bool:
 
 
 def validate_target(target: str) -> str:
-    """Valide strictement une cible réseau (IPv4, CIDR /24..32 ou hostname simple).
+    """Valide strictement une cible réseau (IPv4, plage CIDR IPv4 ou hostname simple).
 
-    Lève ValueError sur toute entrée contenant des caractères shell ou CIDR trop large.
+    Lève ValueError sur toute entrée contenant des caractères shell ou invalide.
     """
     cleaned = (target or "").strip()
     if not cleaned or len(cleaned) > 253:
         raise ValueError("Cible invalide : chaîne vide ou trop longue.")
 
-    # Vérifie d'abord IPv4 simple ou CIDR restreint (/24 à /32)
+    # Vérifie d'abord IPv4 ou plage CIDR IPv4
     if "/" in cleaned:
         try:
             net = ipaddress.ip_network(cleaned, strict=False)
         except ValueError as exc:
             raise ValueError(f"Plage CIDR invalide : {cleaned}") from exc
-        if net.version != 4 or net.prefixlen < 24:
-            raise ValueError("Seules les plages IPv4 /24 à /32 sont autorisées pour le scan.")
+        if net.version != 4:
+            raise ValueError("Seules les plages IPv4 sont supportées pour le scan.")
         return str(net)
 
     try:
@@ -241,7 +241,7 @@ def run_nmap_scan(target: str, profile: str = "quick") -> dict[str, Any]:
         cmd.extend(["-F"])
     cmd.append(safe_target)
 
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=90, check=False, shell=False)
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False, shell=False)
     if proc.returncode != 0 and not proc.stdout.strip():
         raise RuntimeError(f"Échec Nmap (code {proc.returncode}) : {proc.stderr.strip()}")
 

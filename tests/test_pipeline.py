@@ -21,9 +21,10 @@ class NetGuardPipelineTests(unittest.TestCase):
     def test_validate_target_rejects_command_injection(self) -> None:
         self.assertEqual(validate_target("127.0.0.1"), "127.0.0.1")
         self.assertEqual(validate_target("10.10.20.0/24"), "10.10.20.0/24")
+        self.assertEqual(validate_target("10.42.224.0/20"), "10.42.224.0/20")
         self.assertEqual(validate_target("web-dmz-01.lab.3ics"), "web-dmz-01.lab.3ics")
 
-        for malicious in ("127.0.0.1; rm -rf /", "127.0.0.1 && id", "$(whoami)", "10.0.0.0/8", ""):
+        for malicious in ("127.0.0.1; rm -rf /", "127.0.0.1 && id", "$(whoami)", "10.0.0.0/99", ""):
             with self.assertRaises(ValueError):
                 validate_target(malicious)
 
